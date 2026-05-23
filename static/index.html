@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>AI Sales Copilot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #070b14;
+            --bg-panel: #0d1424;
+            --bg-card: #111827;
+            --bg-input: #0f1929;
+            --border: rgba(99, 102, 241, 0.15);
+            --border-subtle: rgba(255,255,255,0.06);
+            --accent-purple: #7c3aed;
+            --accent-purple-bright: #8b5cf6;
+            --accent-teal: #2dd4bf;
+            --accent-teal-dim: #14b8a6;
+            --text-primary: #e2e8f0;
+            --text-secondary: #64748b;
+            --text-muted: #334155;
+            --user-bubble: #6d28d9;
+            --bot-bubble: #131e30;
+            --risk-high: #ef4444;
+            --risk-medium: #f59e0b;
+            --risk-low: #10b981;
+            --label-font: 'Space Mono', monospace;
+            --body-font: 'DM Sans', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--body-font);
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Subtle grid overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99,102,241,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99,102,241,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── HEADER ── */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 28px 36px 0;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 20px;
+        }
+
+        .logo-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 26px;
+            line-height: 1;
+        }
+
+        .logo-text {
+            font-family: var(--label-font);
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #818cf8 0%, var(--accent-teal) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        .tagline {
+            font-family: var(--label-font);
+            font-size: 10px;
+            letter-spacing: 0.25em;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tagline::before {
+            content: '▶';
+            font-size: 7px;
+            color: var(--accent-teal);
+        }
+
+        /* ── MAIN LAYOUT ── */
+        .app-container {
+            position: relative;
+            z-index: 5;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            height: calc(100vh - 90px);
+        }
+
+        /* ── PANEL SHARED ── */
+        .panel {
+            padding: 32px 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-left {
+            border-right: 1px solid var(--border-subtle);
+        }
+
+        /* ── SECTION LABEL ── */
+        .section-label {
+            font-family: var(--label-font);
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            color: var(--accent-purple-bright);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-label .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent-teal);
+            box-shadow: 0 0 6px var(--accent-teal);
+        }
+
+        /* ── FORM ELEMENTS ── */
+        .field-label {
+            font-family: var(--label-font);
+            font-size: 10px;
+            letter-spacing: 0.18em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: var(--body-font);
+            font-size: 14px;
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+
+        .select-wrapper {
+            position: relative;
+        }
+
+        .select-wrapper::after {
+            content: '▾';
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            pointer-events: none;
+            font-size: 14px;
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+        }
+
+        /* ── BUTTONS ── */
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-purple-bright));
+            color: #fff;
+            font-family: var(--label-font);
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+            width: fit-content;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(124,58,237,0.4);
+        }
+
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-send {
+            padding: 13px 20px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-purple-bright));
+            color: #fff;
+            font-family: var(--label-font);
+            font-size: 11px;
+            letter-spacing: 0.15em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.2s, box-shadow 0.2s;
+            flex-shrink: 0;
+        }
+
+        .btn-send:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(124,58,237,0.35);
+        }
+
+        /* ── PITCH BOX ── */
+        .pitch-container {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pitch-box {
+            flex: 1;
+            overflow-y: auto;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 13.5px;
+            line-height: 1.75;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            font-family: var(--body-font);
+        }
+
+        .pitch-box:empty::before {
+            content: 'Select a client and click Analyze Risk to generate AI pitch...';
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* ── CHAT ── */
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 4px 0 8px;
+        }
+
+        /* Empty state */
+        .chat-empty {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .chat-empty .bot-avatar {
+            font-size: 40px;
+            filter: drop-shadow(0 0 12px rgba(139,92,246,0.4));
+        }
+
+        .chat-empty p {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-align: center;
+            font-family: var(--label-font);
+            letter-spacing: 0.05em;
+            max-width: 280px;
+            line-height: 1.8;
+        }
+
+        /* Message bubbles */
+        .msg-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .msg-row.user { align-items: flex-end; }
+        .msg-row.bot { align-items: flex-start; }
+
+        .msg-sender {
+            font-family: var(--label-font);
+            font-size: 9px;
+            letter-spacing: 0.18em;
+            color: var(--text-secondary);
+            padding: 0 4px;
+        }
+
+        .msg-row.user .msg-sender { color: rgba(139,92,246,0.7); }
+
+        .bubble {
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            line-height: 1.65;
+            max-width: 82%;
+        }
+
+        .msg-row.user .bubble {
+            background: var(--user-bubble);
+            border-bottom-right-radius: 4px;
+            color: #e0d4ff;
+        }
+
+        .msg-row.bot .bubble {
+            background: var(--bot-bubble);
+            border: 1px solid var(--border-subtle);
+            border-bottom-left-radius: 4px;
+            color: var(--text-primary);
+        }
+
+        /* ── CHAT INPUT ROW ── */
+        .chat-input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 4px;
+        }
+
+        .chat-input-row input {
+            flex: 1;
+        }
+
+        /* ── SCROLLBAR ── */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-purple); }
+
+        /* ── LOADING DOTS ── */
+        .loading-text {
+            color: var(--text-secondary);
+            font-style: italic;
+            font-size: 13px;
+        }
+
+        .dot-anim::after {
+            content: '';
+            animation: dots 1.2s infinite;
+        }
+
+        @keyframes dots {
+            0%   { content: '.'; }
+            33%  { content: '..'; }
+            66%  { content: '...'; }
+        }
+
+        /* ── FADE IN ── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg-row { animation: fadeUp 0.25s ease; }
+    </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+    <div class="logo-row">
+        <span class="logo-icon">📡</span>
+        <span class="logo-text">AI Sales Copilot</span>
+    </div>
+    <div class="tagline">PERSONALIZED SALES EXPERIENCE</div>
+</header>
+
+<!-- MAIN -->
+<div class="app-container">
+
+    <!-- LEFT PANEL -->
+    <div class="panel panel-left">
+        <div class="section-label"><span class="dot"></span>PITCH GENERATOR</div>
+
+        <div>
+            <div class="field-label">SELECT CLIENT</div>
+            <div class="select-wrapper">
+                <select id="clientDropdown"></select>
+            </div>
+        </div>
+
+        <button class="btn-primary" onclick="generatePitch()">
+            ⚡ GENERATE AI PITCH
+        </button>
+
+        <div class="pitch-container">
+            <div class="field-label" style="margin-bottom:8px;">PITCH OUTPUT</div>
+            <div class="pitch-box" id="pitchBox"></div>
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="panel">
+        <div class="section-label"><span class="dot"></span>AI ASSISTANT</div>
+
+        <div class="chat-box" id="chatBox">
+            <div class="chat-empty" id="chatEmpty">
+                <span class="bot-avatar">🤖</span>
+                <p>Ask me anything about this client's risk, history, or behaviour.</p>
+            </div>
+        </div>
+
+        <div class="chat-input-row">
+            <input type="text" id="chatInput" placeholder="Ask about this client..." onkeydown="if(event.key==='Enter') sendMessage()"/>
+            <button class="btn-send" onclick="sendMessage()">SEND →</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let currentClient = "";
+let currentPitch = "";
+
+// Load clients
+fetch("/clients")
+.then(res => res.json())
+.then(data => {
+    let dropdown = document.getElementById("clientDropdown");
+    data.forEach(name => {
+        let option = document.createElement("option");
+        option.value = name;
+        option.text = name;
+        dropdown.appendChild(option);
+    });
+});
+
+// Generate pitch
+function generatePitch() {
+    let client = document.getElementById("clientDropdown").value;
+    currentClient = client;
+
+    let pitchBox = document.getElementById("pitchBox");
+    pitchBox.innerHTML = '<span class="loading-text dot-anim">Generating pitch</span>';
+
+    fetch("/generate-pitch", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({client_name: client})
+    })
+    .then(res => res.json())
+    .then(data => {
+        currentPitch = data.pitch;
+        pitchBox.innerText = currentPitch;
+    });
+}
+
+// Chat
+function sendMessage() {
+    let input = document.getElementById("chatInput");
+    let message = input.value.trim();
+    if (!message) return;
+
+    let chatBox = document.getElementById("chatBox");
+
+    // Remove empty state
+    let emptyEl = document.getElementById("chatEmpty");
+    if (emptyEl) emptyEl.remove();
+
+    // User bubble
+    let userRow = document.createElement("div");
+    userRow.className = "msg-row user";
+    userRow.innerHTML = `<div class="msg-sender">YOU</div><div class="bubble">${message}</div>`;
+    chatBox.appendChild(userRow);
+
+    // Thinking indicator
+    let thinkRow = document.createElement("div");
+    thinkRow.className = "msg-row bot";
+    thinkRow.innerHTML = `<div class="msg-sender">RADAR AI</div><div class="bubble"><span class="loading-text dot-anim">Thinking</span></div>`;
+    chatBox.appendChild(thinkRow);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    fetch("/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            client_name: currentClient,
+            pitch: currentPitch,
+            query: message
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        thinkRow.querySelector('.bubble').innerHTML = data.response;
+        chatBox.scrollTop = chatBox.scrollHeight;
+    });
+
+    input.value = "";
+}
+</script>
+</body>
+</html>
